@@ -1,0 +1,170 @@
+{
+  "projectType": "framework",
+  "projectName": "Anchor",
+  "projectDescription": "A framework for Solana smart contract development with Rust eDSL, IDL generation, and client libraries",
+  "theme": "aspen",
+  "primaryColor": "#9945FF",
+  "lightColor": "#14F195",
+  "darkColor": "#9945FF",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/program-structure",
+              "concepts/accounts",
+              "concepts/pda",
+              "concepts/cpi",
+              "concepts/idl"
+            ]
+          },
+          {
+            "group": "Building Programs",
+            "pages": [
+              "guides/instructions",
+              "guides/state-management",
+              "guides/errors",
+              "guides/events",
+              "guides/security"
+            ]
+          },
+          {
+            "group": "Client Libraries",
+            "pages": [
+              "clients/typescript",
+              "clients/rust"
+            ]
+          },
+          {
+            "group": "Testing",
+            "pages": [
+              "testing/overview",
+              "testing/bankrun",
+              "testing/litesvm",
+              "testing/mollusk"
+            ]
+          },
+          {
+            "group": "Token Extensions",
+            "pages": [
+              "tokens/overview",
+              "tokens/token-basics",
+              "tokens/token-extensions"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/spl-integrations",
+              "advanced/verifiable-builds",
+              "advanced/anchor-toml",
+              "advanced/avm",
+              "advanced/declare-program",
+              "advanced/zero-copy"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "CLI Commands",
+            "pages": [
+              "cli/init",
+              "cli/build",
+              "cli/test",
+              "cli/deploy",
+              "cli/upgrade",
+              "cli/idl",
+              "cli/keys",
+              "cli/shell",
+              "cli/clean",
+              "cli/localnet"
+            ]
+          },
+          {
+            "group": "Rust API",
+            "pages": [
+              "api/rust/macros",
+              "api/rust/account-types",
+              "api/rust/account-constraints",
+              "api/rust/space",
+              "api/rust/error-codes",
+              "api/rust/type-conversion"
+            ]
+          },
+          {
+            "group": "TypeScript API",
+            "pages": [
+              "api/typescript/program",
+              "api/typescript/provider",
+              "api/typescript/workspace",
+              "api/typescript/idl"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Resources",
+        "groups": [
+          {
+            "group": "Learn More",
+            "pages": [
+              "resources/examples",
+              "resources/changelog",
+              "resources/migration-guides",
+              "resources/security-exploits",
+              "resources/contributing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Rust eDSL for writing Solana programs with built-in security",
+    "IDL (Interface Description Language) specification and generation",
+    "TypeScript and Rust client libraries for program interaction",
+    "CLI for workspace management, building, testing, and deployment",
+    "Account validation and constraint system",
+    "Cross-Program Invocation (CPI) helpers",
+    "Event emission and logging",
+    "SPL token program integrations",
+    "Verifiable builds for program security",
+    "Anchor Version Manager (AVM) for version management"
+  ],
+  "publicApiSurface": [
+    "#[program] - Define program module with instruction handlers",
+    "#[derive(Accounts)] - Define account validation structs",
+    "#[account] - Define custom account types",
+    "declare_id! - Declare program ID",
+    "Context<T> - Instruction context with validated accounts",
+    "Account<'info, T> - Validated account wrapper",
+    "Signer<'info> - Signer account type",
+    "SystemProgram - System program CPI interface",
+    "Program<'info, T> - Program account type",
+    "ProgramAccount<'info, T> - Program-owned account",
+    "CpiContext - Cross-program invocation context",
+    "emit! - Emit program events",
+    "error! - Define custom errors",
+    "@anchor-lang/core - TypeScript client library",
+    "anchor init - Initialize new Anchor workspace",
+    "anchor build - Build Solana program",
+    "anchor test - Run program tests",
+    "anchor deploy - Deploy program to cluster",
+    "avm install - Install Anchor version",
+    "avm use - Switch Anchor version"
+  ]
+}
