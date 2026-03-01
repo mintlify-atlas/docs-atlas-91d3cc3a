@@ -1,0 +1,77 @@
+---
+title: Account types
+description: Reference for Anchor's account wrapper types
+---
+
+Anchor provides strongly-typed account wrappers for common Solana account patterns.
+
+## Account&lt;'info, T&gt;
+
+Wrapper for program-owned accounts with automatic validation and deserialization.
+
+```rust
+pub data: Account<'info, MyData>
+```
+
+**Checks:**
+- Account owner is the current program
+- Account discriminator matches type T
+- Account data deserializes to type T
+
+## Signer&lt;'info&gt;
+
+Verifies an account signed the transaction.
+
+```rust
+pub authority: Signer&lt;'info&gt;
+```
+
+**Checks:**
+- `is_signer` is true
+
+## SystemAccount&lt;'info&gt;
+
+Represents a native Solana account owned by the System Program.
+
+```rust
+pub user: SystemAccount&lt;'info&gt;
+```
+
+## Program type
+
+Verifies an account is an executable program.
+
+```rust
+pub system_program: Program<'info, System>
+```
+
+**Checks:**
+- Account is executable
+- Account key matches expected program ID
+
+## UncheckedAccount&lt;'info&gt;
+
+Raw `AccountInfo` with no automatic checks.
+
+```rust
+/// CHECK: Safe because we only read the key
+pub unchecked: UncheckedAccount&lt;'info&gt;
+```
+
+<Warning>
+Always add a `/// CHECK:` comment explaining why no validation is needed.
+</Warning>
+
+## InterfaceAccount&lt;'info, T&gt;
+
+For Token-2022 compatibility.
+
+```rust
+use anchor_spl::token_interface::TokenAccount;
+
+pub token_account: InterfaceAccount<'info, TokenAccount>
+```
+
+## Complete reference
+
+See [Accounts](/concepts/accounts) for detailed usage examples.

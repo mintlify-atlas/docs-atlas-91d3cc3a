@@ -1,0 +1,64 @@
+---
+title: Type conversions
+description: Convert between Anchor and Solana types
+---
+
+Anchor provides utilities for converting between Anchor types and raw Solana types.
+
+## AccountInfo conversion
+
+Convert Anchor accounts to `AccountInfo`:
+
+```rust
+let account_info = ctx.accounts.my_account.to_account_info();
+```
+
+## Key extraction
+
+Get the public key from any account:
+
+```rust
+let pubkey = ctx.accounts.my_account.key();
+```
+
+## Borrowing account data
+
+Access raw account data:
+
+```rust
+let data = ctx.accounts.my_account.try_borrow_data()?;
+let mut data = ctx.accounts.my_account.try_borrow_mut_data()?;
+```
+
+## Converting from AccountInfo
+
+Load an Anchor account from `AccountInfo`:
+
+```rust
+let my_account = Account::<MyAccount>::try_from(&account_info)?;
+```
+
+## Program ID access
+
+```rust
+let program_id = ctx.accounts.my_program.key();
+// or
+let program_id = *ctx.program_id;
+```
+
+## Complete example
+
+```rust
+pub fn process(ctx: Context<Process>) -> Result<()> {
+    // Get AccountInfo
+    let account_info = ctx.accounts.data.to_account_info();
+    
+    // Get key
+    let key = ctx.accounts.data.key();
+    
+    // Access raw data
+    let data = account_info.try_borrow_data()?;
+    
+    Ok(())
+}
+```

@@ -1,80 +1,410 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Build and deploy your first Anchor program - a simple counter that demonstrates core concepts
 ---
 
-## Get started in three steps
+In this quickstart guide, you'll build, test, and deploy a simple counter program using the Anchor framework. This hands-on tutorial will teach you the fundamentals of Anchor program development.
 
-Get your documentation site running locally and make your first customization.
+## What you'll build
 
-### Step 1: Set up your local environment
+You'll create a counter program that:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+- Creates a counter account to store data
+- Increments the counter value
+- Validates account ownership and authority
+- Demonstrates Anchor's account constraints
+
+## Prerequisites
+
+Before you begin, ensure you have installed:
+
+- Rust
+- Solana CLI
+- Anchor CLI
+- Node.js and Yarn
+
+See the [Installation](/installation) guide if you need to install these dependencies.
+
+Verify Anchor is installed:
+
+```shell
+anchor --version
+```
+
+Expected output:
+
+```
+anchor-cli 0.32.1
+```
+
+## Build the counter program
+
+<Steps>
+
+### Create a new project
+
+Create a new Anchor project:
+
+```shell
+anchor init counter
+cd counter
+```
+
+This creates a project with the following structure:
+
+- `/programs/counter/src/` - Program source code
+- `/tests/` - TypeScript tests
+- `Anchor.toml` - Project configuration
+
+### Write the program
+
+Open `programs/counter/src/lib.rs` and replace the contents with this counter program:
+
+```rust filename="programs/counter/src/lib.rs"
+use anchor_lang::prelude::*;
+
+declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+
+#[program]
+pub mod counter {
+    use super::*;
+
+    pub fn create(ctx: Context<Create>, authority: Pubkey) -> Result<()> {
+        let counter = &mut ctx.accounts.counter;
+        counter.authority = authority;
+        counter.count = 0;
+        msg!("Counter created. Authority: {}", authority);
+        Ok(())
+    }
+
+    pub fn increment(ctx: Context<Increment>) -> Result<()> {
+        let counter = &mut ctx.accounts.counter;
+        counter.count += 1;
+        msg!("Counter incremented. Current count: {}", counter.count);
+        Ok(())
+    }
+}
+
+#[derive(Accounts)]
+pub struct Create<'info> {
+    #[account(init, payer = user, space = 8 + 32 + 8)]
+    pub counter: Account<'info, Counter>,
+    #[account(mut)]
+    pub user: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct Increment<'info> {
+    #[account(mut, has_one = authority)]
+    pub counter: Account<'info, Counter>,
+    pub authority: Signer<'info>,
+}
+
+#[account]
+pub struct Counter {
+    pub authority: Pubkey,
+    pub count: u64,
+}
+```
+
+<Info>
+  **Understanding the code:**
+  
+  - `declare_id!()` specifies the program's on-chain address
+  - `#[program]` marks the module containing instruction handlers
+  - `create` instruction initializes a new counter account
+  - `increment` instruction increases the counter value
+  - `#[derive(Accounts)]` validates accounts for each instruction
+  - `#[account]` defines the counter's data structure
+</Info>
+
+### Understanding account validation
+
+Anchor uses constraints to validate accounts:
+
+**Create instruction:**
+
+```rust
+#[derive(Accounts)]
+pub struct Create<'info> {
+    #[account(init, payer = user, space = 8 + 32 + 8)]
+    pub counter: Account<'info, Counter>,
+    #[account(mut)]
+    pub user: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+```
+
+- `init` - Creates a new account owned by the program
+- `payer = user` - The user pays for account creation
+- `space = 8 + 32 + 8` - Allocates space for discriminator (8) + authority (32) + count (8)
+- `mut` - The user account must be mutable to pay rent
+
+**Increment instruction:**
+
+```rust
+#[derive(Accounts)]
+pub struct Increment<'info> {
+    #[account(mut, has_one = authority)]
+    pub counter: Account<'info, Counter>,
+    pub authority: Signer<'info>,
+}
+```
+
+- `mut` - The counter account must be mutable to update the count
+- `has_one = authority` - Validates that `counter.authority` matches the `authority` account
+
+### Build the program
+
+Build the program:
+
+```shell
+anchor build
+```
+
+This compiles your program and generates:
+
+- Program binary at `/target/deploy/counter.so`
+- IDL (Interface Description Language) at `/target/idl/counter.json`
+- TypeScript types at `/target/types/counter.ts`
+
+<Tip>
+  After building, sync the program ID with `anchor keys sync` to update `declare_id!()` with the generated program address.
+</Tip>
+
+### Write tests
+
+Create a test file at `tests/counter.ts`:
+
+```typescript filename="tests/counter.ts"
+import * as anchor from "@anchor-lang/core";
+import { Program } from "@anchor-lang/core";
+import { Counter } from "../target/types/counter";
+import { expect } from "chai";
+
+describe("counter", () => {
+  // Configure the client to use the local cluster
+  const provider = anchor.AnchorProvider.env();
+  anchor.setProvider(provider);
+
+  const program = anchor.workspace.Counter as Program<Counter>;
+  const counter = anchor.web3.Keypair.generate();
+
+  it("Creates a counter", async () => {
+    const tx = await program.methods
+      .create(provider.wallet.publicKey)
+      .accounts({
+        counter: counter.publicKey,
+        user: provider.wallet.publicKey,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .signers([counter])
+      .rpc();
+
+    console.log("Create transaction signature:", tx);
+
+    const counterAccount = await program.account.counter.fetch(
+      counter.publicKey
+    );
+
+    expect(counterAccount.authority.toString()).to.equal(
+      provider.wallet.publicKey.toString()
+    );
+    expect(counterAccount.count.toNumber()).to.equal(0);
+  });
+
+  it("Increments the counter", async () => {
+    const tx = await program.methods
+      .increment()
+      .accounts({
+        counter: counter.publicKey,
+        authority: provider.wallet.publicKey,
+      })
+      .rpc();
+
+    console.log("Increment transaction signature:", tx);
+
+    const counterAccount = await program.account.counter.fetch(
+      counter.publicKey
+    );
+
+    expect(counterAccount.count.toNumber()).to.equal(1);
+  });
+
+  it("Increments the counter again", async () => {
+    await program.methods
+      .increment()
+      .accounts({
+        counter: counter.publicKey,
+        authority: provider.wallet.publicKey,
+      })
+      .rpc();
+
+    const counterAccount = await program.account.counter.fetch(
+      counter.publicKey
+    );
+
+    expect(counterAccount.count.toNumber()).to.equal(2);
+  });
+});
+```
+
+### Run tests
+
+Test your program:
+
+```shell
+anchor test
+```
+
+You should see output similar to:
+
+```
+  counter
+    ✔ Creates a counter (462ms)
+    ✔ Increments the counter (421ms)
+    ✔ Increments the counter again (415ms)
+
+  3 passing (1s)
+```
+
+<Note>
+  `anchor test` automatically starts a local validator, deploys your program, runs tests, and stops the validator.
+</Note>
+
+### Deploy to devnet
+
+To deploy to devnet, update `Anchor.toml`:
+
+```toml filename="Anchor.toml"
+[provider]
+cluster = "Devnet"
+wallet = "~/.config/solana/id.json"
+```
+
+Ensure you have devnet SOL:
+
+```shell
+solana config set -ud
+solana airdrop 2
+```
+
+Deploy the program:
+
+```shell
+anchor deploy
+```
+
+You should see output like:
+
+```
+Deploying cluster: devnet
+Upgrade authority: YourPublicKeyHere
+Deploying program "counter"...
+Program path: /path/to/counter/target/deploy/counter.so
+Program Id: Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS
+
+Deploy success
+```
+
+### Interact with your program
+
+Once deployed to devnet, you can interact with your program using the Anchor client, Solana Explorer, or build a frontend application.
+
+View your program on [Solana Explorer](https://explorer.solana.com/?cluster=devnet) by searching for your program ID.
+
+</Steps>
+
+## Understanding the code
+
+Let's break down the key components:
+
+### Program structure
+
+<CodeGroup>
+
+```rust filename="Program module"
+#[program]
+pub mod counter {
+    use super::*;
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    // Instruction handlers
+    pub fn create(ctx: Context<Create>, authority: Pubkey) -> Result<()> {
+        // Implementation
+    }
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    pub fn increment(ctx: Context<Increment>) -> Result<()> {
+        // Implementation
+    }
+}
+```
 
-### Step 2: Deploy your changes
+```rust filename="Account validation"
+#[derive(Accounts)]
+pub struct Create<'info> {
+    #[account(init, payer = user, space = 8 + 32 + 8)]
+    pub counter: Account<'info, Counter>,
+    #[account(mut)]
+    pub user: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+```rust filename="Account structure"
+#[account]
+pub struct Counter {
+    pub authority: Pubkey,  // 32 bytes
+    pub count: u64,          // 8 bytes
+}
+```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+</CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+### Space calculation
 
-### Step 3: Go live
+When initializing accounts, you must specify the space:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+```rust
+#[account(init, payer = user, space = 8 + 32 + 8)]
+```
+
+- **8 bytes**: Account discriminator (automatically added by Anchor)
+- **32 bytes**: `Pubkey` for authority
+- **8 bytes**: `u64` for count
+
+**Total: 48 bytes**
+
+### Account constraints
+
+Anchor provides powerful constraints for security:
+
+- `init` - Create and initialize an account
+- `mut` - Account data can be modified
+- `has_one` - Validate account relationships
+- `constraint` - Custom validation logic
+- `signer` - Account must sign the transaction
+
+See the [Account Constraints](/docs/references/account-constraints) reference for a complete list.
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+Congratulations! You've built and deployed your first Anchor program. Here's what to explore next:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Program structure" href="/docs/basics/program-structure">
+    Learn about Anchor macros and program architecture
+  </Card>
+  
+  <Card title="Account constraints" href="/docs/references/account-constraints">
+    Explore all available account validation constraints
+  </Card>
+  
+  <Card title="TypeScript client" href="/docs/clients/typescript">
+    Build frontend applications with the Anchor TS client
+  </Card>
+  
+  <Card title="Examples" href="/docs/references/examples">
+    Browse more example programs and tutorials
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

@@ -1,0 +1,133 @@
+---
+title: Account constraints
+description: Complete reference for Anchor account constraints
+---
+
+Account constraints provide automatic validation and security checks.
+
+## Initialization constraints
+
+### init
+
+Initialize a new account.
+
+```rust
+#[account(init, payer = user, space = 8 + 8)]
+pub data: Account<'info, Data>
+```
+
+**Required with:**
+- `payer` - Who pays for the account
+- `space` - Account size in bytes
+
+### init_if_needed
+
+Initialize only if the account doesn't exist.
+
+```rust
+#[account(init_if_needed, payer = user, space = 8 + 8)]
+pub data: Account<'info, Data>
+```
+
+## Mutability constraints
+
+### mut
+
+Mark account as mutable.
+
+```rust
+#[account(mut)]
+pub data: Account<'info, Data>
+```
+
+## Validation constraints
+
+### has_one
+
+Validate an account field matches another account.
+
+```rust
+#[account(has_one = authority)]
+pub data: Account<'info, Data>
+```
+
+Checks: `data.authority == authority.key()`
+
+### constraint
+
+Custom validation expression.
+
+```rust
+#[account(constraint = data.value < 100)]
+pub data: Account<'info, Data>
+```
+
+## PDA constraints
+
+### seeds
+
+Validate PDA derivation.
+
+```rust
+#[account(
+    seeds = [b"data", user.key().as_ref()],
+    bump
+)]
+pub data: Account<'info, Data>
+```
+
+### bump
+
+Specify bump seed for PDA.
+
+```rust
+#[account(seeds = [b"data"], bump = data.bump)]
+pub data: Account<'info, Data>
+```
+
+## Closing constraints
+
+### close
+
+Close account and return lamports.
+
+```rust
+#[account(mut, close = authority)]
+pub data: Account<'info, Data>
+```
+
+## Reallocation constraints
+
+### realloc
+
+Change account size.
+
+```rust
+#[account(
+    mut,
+    realloc = 8 + new_size,
+    realloc::payer = user,
+    realloc::zero = true
+)]
+pub data: Account<'info, Data>
+```
+
+## Token constraints
+
+For SPL token accounts:
+
+```rust
+#[account(
+    init,
+    payer = user,
+    token::mint = mint,
+    token::authority = authority
+)]
+pub token_account: Account<'info, TokenAccount>
+```
+
+See [SPL Integrations](/advanced/spl-integrations) for token constraint details.
+
+## Complete reference
+
+See the [source code](https://github.com/solana-foundation/anchor/tree/master/lang/attribute/account/src) for all constraints.
